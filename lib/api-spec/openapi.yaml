@@ -1,0 +1,998 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: SideQuest API — Phase 1 (auth, users, friendships) + Phase 2 (solo quest loop)
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User profile operations
+  - name: friendships
+    description: Friendship operations
+  - name: quests
+    description: Quest lifecycle operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/mock-signin:
+    post:
+      operationId: mockSignIn
+      tags: [auth]
+      summary: Mock sign-in (placeholder for Apple/Google OAuth)
+      description: >
+        Creates or retrieves a user account using a mock provider.
+        TODO: Replace provider implementations with real Apple Sign-In / Google Sign-In
+        client IDs and OAuth flows once credentials are available.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MockSignInInput"
+      responses:
+        "200":
+          description: Signed in successfully — includes session_token for bearer auth
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignInResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/signout:
+    post:
+      operationId: signOut
+      tags: [auth]
+      summary: Sign out current user
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /users/me:
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/search:
+    get:
+      operationId: searchUsers
+      tags: [users]
+      summary: Search users by display name
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/me/invite-link:
+    get:
+      operationId: getInviteLink
+      tags: [users]
+      summary: Get shareable invite link for current user
+      responses:
+        "200":
+          description: Invite link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteLink"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friendships:
+    get:
+      operationId: listFriendships
+      tags: [friendships]
+      summary: List current user's friendships
+      responses:
+        "200":
+          description: Friendships
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendshipWithFriend"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createFriendship
+      tags: [friendships]
+      summary: Send a friend request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendshipInput"
+      responses:
+        "201":
+          description: Friend request sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendshipWithFriend"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /friendships/{id}:
+    patch:
+      operationId: updateFriendship
+      tags: [friendships]
+      summary: Accept or block a friendship
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendshipStatusUpdate"
+      responses:
+        "200":
+          description: Updated friendship
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendshipWithFriend"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteFriendship
+      tags: [friendships]
+      summary: Remove a friendship or cancel a request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/suggestions:
+    get:
+      operationId: getQuestSuggestions
+      tags: [quests]
+      summary: Get today's suggested quests, biased by the user's questionnaire category weights
+      responses:
+        "200":
+          description: Suggested quests (ephemeral — not persisted until created)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SuggestedQuest"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/checkpoints/suggest:
+    post:
+      operationId: suggestCheckpoints
+      tags: [quests]
+      summary: Generate checkpoint prompts for a self-authored quest name/category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuggestCheckpointsInput"
+      responses:
+        "200":
+          description: Suggested checkpoints
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestedCheckpoints"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests:
+    get:
+      operationId: listQuests
+      tags: [quests]
+      summary: List the current user's quests (for the My Quests feed)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [draft, active, completed, abandoned]
+      responses:
+        "200":
+          description: The current user's quests, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuestDetail"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createQuest
+      tags: [quests]
+      summary: Create a quest (suggested or self-authored) in draft status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateQuestInput"
+      responses:
+        "201":
+          description: Created quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/active:
+    get:
+      operationId: getActiveQuest
+      tags: [quests]
+      summary: Get the current user's in-progress quest, if any (used to resume after the app is killed/backgrounded mid-quest)
+      responses:
+        "200":
+          description: The active quest, or null if none is in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetailOrNull"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}:
+    get:
+      operationId: getQuest
+      tags: [quests]
+      summary: Get a single quest by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quest detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/start:
+    post:
+      operationId: startQuest
+      tags: [quests]
+      summary: Start a draft quest (transitions to active, starts the soft timer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Started quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/abandon:
+    post:
+      operationId: abandonQuest
+      tags: [quests]
+      summary: Abandon an active quest (no score is created)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Abandoned quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/checkpoints/{checkpointId}/capture:
+    post:
+      operationId: captureCheckpoint
+      tags: [quests]
+      summary: Capture a photo for a checkpoint (marks it complete)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: checkpointId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaptureCheckpointInput"
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/complete:
+    post:
+      operationId: completeQuest
+      tags: [quests]
+      summary: Complete a quest with a caption — computes the Original Experience Score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteQuestInput"
+      responses:
+        "200":
+          description: Completed quest with score
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "400":
+          description: Bad request (e.g. not all checkpoints captured)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/share:
+    patch:
+      operationId: shareQuest
+      tags: [quests]
+      summary: Set whether a completed quest is shared to the circle or kept private
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareQuestInput"
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /quests/{id}/enrich:
+    post:
+      operationId: enrichQuest
+      tags: [quests]
+      summary: Submit a breakdown + location within the 24h window to earn the Authenticity Badge and refine the score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrichQuestInput"
+      responses:
+        "200":
+          description: Updated quest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestDetail"
+        "400":
+          description: Score is already locked, or bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        auth_provider:
+          type: string
+        display_name:
+          type: string
+        home_location:
+          type: ["string", "null"]
+        questionnaire_profile:
+          type: ["object", "null"]
+          additionalProperties: true
+        streak_count:
+          type: integer
+        aggregate_score:
+          type: ["integer", "null"]
+        phone_number:
+          type: ["string", "null"]
+        invite_code:
+          type: string
+        onboarding_completed:
+          type: boolean
+        created_at:
+          type: string
+      required:
+        - id
+        - auth_provider
+        - display_name
+        - streak_count
+        - invite_code
+        - onboarding_completed
+        - created_at
+
+    SignInResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        session_token:
+          type: string
+          description: Bearer token to include in Authorization header for subsequent requests
+      required:
+        - user
+        - session_token
+
+    MockSignInInput:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [apple, google]
+        display_name:
+          type: string
+      required:
+        - provider
+        - display_name
+
+    UserUpdate:
+      type: object
+      properties:
+        display_name:
+          type: string
+        home_location:
+          type: string
+        questionnaire_profile:
+          type: object
+          additionalProperties: true
+        onboarding_completed:
+          type: boolean
+
+    InviteLink:
+      type: object
+      properties:
+        url:
+          type: string
+        code:
+          type: string
+      required:
+        - url
+        - code
+
+    FriendshipWithFriend:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [pending, accepted, blocked]
+        friend:
+          $ref: "#/components/schemas/User"
+        created_at:
+          type: string
+      required:
+        - id
+        - status
+        - friend
+        - created_at
+
+    FriendshipInput:
+      type: object
+      properties:
+        target_user_id:
+          type: integer
+      required:
+        - target_user_id
+
+    FriendshipStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [accepted, blocked]
+      required:
+        - status
+
+    SuggestedQuest:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        checkpoints:
+          type: array
+          items:
+            type: string
+        total_seconds:
+          type: integer
+      required:
+        - name
+        - category
+        - checkpoints
+        - total_seconds
+
+    SuggestCheckpointsInput:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+      required:
+        - name
+        - category
+
+    SuggestedCheckpoints:
+      type: object
+      properties:
+        checkpoints:
+          type: array
+          items:
+            type: string
+      required:
+        - checkpoints
+
+    CreateQuestInput:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        checkpoints:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        total_seconds:
+          type: integer
+      required:
+        - name
+        - category
+        - checkpoints
+
+    CheckpointOut:
+      type: object
+      properties:
+        id:
+          type: integer
+        order:
+          type: integer
+        prompt:
+          type: string
+        completed_at:
+          type: ["string", "null"]
+        photo_url:
+          type: ["string", "null"]
+      required:
+        - id
+        - order
+        - prompt
+
+    ScoreOut:
+      type: object
+      properties:
+        value:
+          type: integer
+        breakdown_novelty:
+          type: integer
+        breakdown_effort:
+          type: integer
+        breakdown_specificity:
+          type: integer
+        breakdown_locality:
+          type: integer
+        breakdown_submitted:
+          type: boolean
+        badge:
+          type: boolean
+        locked_at:
+          type: string
+        locked:
+          type: boolean
+      required:
+        - value
+        - breakdown_novelty
+        - breakdown_effort
+        - breakdown_specificity
+        - breakdown_locality
+        - breakdown_submitted
+        - badge
+        - locked_at
+        - locked
+
+    QuestDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        category:
+          type: string
+        mode:
+          type: string
+        status:
+          type: string
+          enum: [draft, active, completed, abandoned]
+        started_at:
+          type: ["string", "null"]
+        completed_at:
+          type: ["string", "null"]
+        total_seconds:
+          type: integer
+        caption:
+          type: ["string", "null"]
+        shared:
+          type: boolean
+        checkpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckpointOut"
+        score:
+          oneOf:
+            - $ref: "#/components/schemas/ScoreOut"
+            - type: "null"
+        created_at:
+          type: string
+      required:
+        - id
+        - name
+        - category
+        - mode
+        - status
+        - total_seconds
+        - shared
+        - checkpoints
+        - created_at
+
+    QuestDetailOrNull:
+      oneOf:
+        - $ref: "#/components/schemas/QuestDetail"
+        - type: "null"
+
+    CaptureCheckpointInput:
+      type: object
+      properties:
+        photo_base64:
+          type: string
+          description: Data URL (e.g. "data:image/jpeg;base64,...") of the captured photo
+      required:
+        - photo_base64
+
+    CompleteQuestInput:
+      type: object
+      properties:
+        caption:
+          type: string
+      required:
+        - caption
+
+    ShareQuestInput:
+      type: object
+      properties:
+        shared:
+          type: boolean
+      required:
+        - shared
+
+    EnrichQuestInput:
+      type: object
+      properties:
+        breakdown_text:
+          type: string
+        location:
+          type: string
+      required:
+        - breakdown_text
+        - location

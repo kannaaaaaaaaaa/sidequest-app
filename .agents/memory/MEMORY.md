@@ -1,0 +1,2 @@
+- [SideQuest auth pattern](sidequest-auth.md) — bearer token (not cookies) for Expo; in-memory session Map in api-server; upgrade path is clear
+- [SideQuest privacy rule](sidequest-privacy.md) — hard requirement: NEVER use expo-location or request GPS; location is always free-text only
